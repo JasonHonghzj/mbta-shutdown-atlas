@@ -1,0 +1,19 @@
+{
+  "target": "place-haecl",
+  "starts": "2024-12-26T04:00:00Z",
+  "ends": "2024-12-26T05:00:00Z",
+  "events": [
+    {"id": "green-west", "line": "Green", "branch": "Green-D", "direction": [0], "end": true},
+    {"id": "green-east", "line": "Green", "branch": "Green-D", "direction": [1], "end": true},
+    {"id": "green-both", "line": "Green", "branch": "Green-D", "direction": [], "end": false},
+    {"id": "other-branch", "line": "Green", "branch": "Green-E", "direction": [], "end": true},
+    {"id": "other-line", "line": "Orange", "branch": "Orange", "direction": [], "end": true}
+  ],
+  "restrictions": [
+    {"id": "west", "from": "2024-12-25", "to": "2024-12-26", "direction": "WB", "kind": "stations", "expected": ["green-both", "green-west"]},
+    {"id": "east", "from": "2024-12-25", "to": "2024-12-26", "direction": "EB", "kind": "stations", "expected": ["green-both", "green-east"]},
+    {"id": "unknown", "from": "2024-12-25", "to": "2024-12-26", "direction": "", "kind": "stations", "expected": ["green-both", "green-east", "green-west"]},
+    {"id": "next-day", "from": "2024-12-26", "to": "2024-12-27", "direction": "WB", "kind": "stations", "expected": []},
+    {"id": "different-target-kind", "from": "2024-12-25", "to": "2024-12-26", "direction": "WB", "kind": "segments", "expected": []}
+  ]
+}

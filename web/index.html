@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#172833">
+  <title>MBTA Shutdown Atlas</title>
+  <link rel="stylesheet" href="vendor/leaflet.css">
+  <link rel="stylesheet" href="styles.css">
+  <script src="vendor/leaflet.js" defer></script>
+  <script src="app.js" type="module"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <a class="brand" href="#explore">
+        <svg aria-hidden="true" width="32" height="32" viewBox="0 0 32 32" fill="none">
+          <rect x="1" y="1" width="30" height="30" rx="7" stroke="currentColor" stroke-opacity=".35"/>
+          <path d="M8 22h5l5-12h6M13 22h11" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="8" cy="22" r="2" fill="#172833" stroke="currentColor" stroke-width="1.6"/>
+          <circle cx="24" cy="10" r="2" fill="#172833" stroke="currentColor" stroke-width="1.6"/>
+          <circle cx="24" cy="22" r="2" fill="#172833" stroke="currentColor" stroke-width="1.6"/>
+        </svg>
+        <span>MBTA <span data-i="atlas">Shutdown Atlas</span></span>
+      </a>
+      <nav aria-label="Primary">
+        <a href="#explore" data-i="explore">Explore</a>
+        <a href="#results" data-i="results">Results</a>
+        <a href="#sources" data-i="sources">Sources</a>
+      </nav>
+      <label class="language">
+        <span class="sr-only" data-i="language">Language</span>
+        <select id="language">
+          <option value="en">English</option>
+          <option value="zh-Hant">繁體中文</option>
+          <option value="zh-Hans">简体中文</option>
+          <option value="es">Español</option>
+        </select>
+      </label>
+    </div>
+  </header>
+  <main class="layout">
+    <section id="explore" aria-labelledby="page-title">
+      <div class="intro">
+        <div>
+          <h1 id="page-title" data-i="pageTitle">Subway shutdowns &amp; slow zones</h1>
+          <p data-i="pageDescription">Explore Boston’s historical subway disruptions by station, segment and line.</p>
+        </div>
+        <span class="period" id="period" aria-live="polite"></span>
+      </div>
+      <div id="load-status" class="load-status" role="status" data-i="loading">Loading the historical dataset…</div>
+      <div id="workspace" hidden>
+        <form class="filters" id="filters">
+          <label><span data-i="from">From</span><input type="date" id="from" required></label>
+          <label><span data-i="to">To</span><input type="date" id="to" required></label>
+          <label><span data-i="line">Line</span><select id="line"></select></label>
+          <label><span data-i="branch">Branch</span><select id="branch"></select></label>
+          <label><span data-i="area">Town or neighborhood</span><select id="area"></select></label>
+          <label><span data-i="eventType">Event type</span><select id="type"></select></label>
+          <label><span data-i="shuttle">Shuttle</span><select id="shuttle"></select></label>
+          <button type="reset" class="text-button" data-i="reset">Reset</button>
+        </form>
+        <p id="date-error" class="date-error" role="alert" hidden data-i="invalidDates">Choose a valid start and end date in this dataset.</p>
+        <div class="headline-row">
+          <div id="headline-stats" class="headline" aria-live="polite"></div>
+          <p id="speed-coverage" class="speed-coverage" aria-live="polite"></p>
+        </div>
+        <div class="workbench">
+          <section class="map-panel" aria-labelledby="map-title">
+            <div class="map-toolbar">
+              <h2 id="map-title" data-i="mapTitle">Network map</h2>
+              <div class="segmented" id="layers" role="group" aria-labelledby="map-title">
+                <button type="button" data-layer="shutdowns" data-i="shutdowns">Shutdowns</button>
+                <button type="button" data-layer="hours" data-i="hours">Closure hours</button>
+                <button type="button" data-layer="restriction_days" data-i="restriction_days">Slow-zone days</button>
+              </div>
+            </div>
+            <div class="map-body">
+              <div id="map" tabindex="0" role="region" aria-labelledby="map-title"></div>
+              <div class="map-legend" id="legend"></div>
+            </div>
+            <div class="map-footer">
+              <div class="line-legend" id="line-legend"></div>
+              <div class="boundary-controls">
+                <label><input type="checkbox" id="towns" checked> <span data-i="towns">Towns</span></label>
+                <label><input type="checkbox" id="neighborhoods"> <span data-i="neighborhoods">Neighborhoods</span></label>
+                <label><input type="checkbox" id="basemap" checked> <span data-i="basemap">Street map</span></label>
+              </div>
+            </div>
+          </section>
+          <aside class="track-panel" aria-labelledby="tracks-title">
+            <div class="track-heading">
+              <h2 id="tracks-title" data-i="tracks">Segments</h2>
+              <button type="button" class="text-button" id="clear-selection" data-i="clear">Clear selection</button>
+            </div>
+            <div class="segmented modes" id="modes" role="group" aria-labelledby="tracks-title">
+              <button type="button" data-mode="single" data-i="single">Single</button>
+              <button type="button" data-mode="corridor" data-i="corridor">Corridor</button>
+              <button type="button" data-mode="compare" data-i="compare">Compare</button>
+            </div>
+            <p id="mode-hint" class="hint"></p>
+            <form id="corridor-form" hidden>
+              <label><span data-i="lineBranch">Line or branch</span><select id="corridor-branch"></select></label>
+              <label><span data-i="origin">Start station</span><select id="origin"></select></label>
+              <label><span data-i="destination">End station</span><select id="destination"></select></label>
+              <button type="submit" class="primary" data-i="addCorridor">Add corridor</button>
+            </form>
+            <div class="selection" id="selections"></div>
+            <div class="ranking">
+              <div class="rank-heading"><h3 data-i="ranking">Segment ranking</h3><span id="rank-metric"></span></div>
+              <ol id="rank-list" class="rank-list"></ol>
+              <button type="button" class="text-button show-more" id="more-ranks"></button>
+            </div>
+          </aside>
+        </div>
+        <div class="analysis">
+          <section id="comparison-section" aria-labelledby="comparison-title" hidden>
+            <h2 id="comparison-title" data-i="selectionTitle">Selected segment metrics</h2>
+            <div id="comparison"></div>
+          </section>
+          <section aria-labelledby="trend-title">
+            <div class="section-heading">
+              <h2 id="trend-title" data-i="trend">Monthly disruptions</h2>
+              <div id="trend-legend" class="trend-legend"></div>
+            </div>
+            <div id="trend-content"></div>
+          </section>
+          <section aria-labelledby="events-title">
+            <div class="section-heading">
+              <h2 id="events-title" data-i="evidence">Event evidence</h2>
+              <div id="exports" class="download-links"></div>
+            </div>
+            <div class="segmented evidence-switch" id="evidence-tabs" role="group" aria-labelledby="events-title">
+              <button type="button" data-evidence="events" data-i="events">Disruptions</button>
+              <button type="button" data-evidence="restrictions" data-i="restrictions">Speed restrictions</button>
+            </div>
+            <div id="evidence-content"></div>
+            <button type="button" class="text-button show-more" id="more-evidence"></button>
+          </section>
+          <section id="results" aria-labelledby="results-title">
+            <div class="section-heading">
+              <h2 id="results-title" data-i="results">Results</h2>
+              <a href="data/summary.md" download data-i="downloadSummary">Download summary</a>
+            </div>
+            <div id="results-content"></div>
+          </section>
+          <section id="sources" aria-labelledby="sources-title">
+            <h2 id="sources-title" data-i="sources">Sources</h2>
+            <div id="source-content"></div>
+          </section>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
