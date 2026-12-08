@@ -185,48 +185,53 @@ def write_csv(path, rows, fields=()):
 
 
 def write_report(path, data, summary):
-    lines = [f"# MBTA 地鐵停駛與限速｜{data['from']} 至 {data['to']}", "",
-             f"資料更新於 {data['updated']}（美東時間）。", "", "## 停駛集中在哪裡？", ""]
-    for metric, label, unit in (("shutdowns", "停駛次數", " 次"), ("hours", "累計停駛時數", " 小時"),
-                                ("restriction_days", "限速天數", " 天")):
+    lines = [f"# MBTA Subway Shutdowns and Speed Restrictions | {data['from']} to {data['to']}", "",
+             f"Snapshot updated on {data['updated']} (Eastern Time).", "", "## Most Affected Segments", ""]
+    for metric, label, unit in (("shutdowns", "Shutdown count", "events"), ("hours", "Total shutdown hours", "hours"),
+                                ("restriction_days", "Days with speed restrictions", "days")):
         lines.append(f"**{label}**")
         lines.append("")
         for row in summary["rankings"][metric][:3]:
-            lines.append(f"- {row['line']} · {row['start_station']} – {row['end_station']}　{row[metric]:g}{unit}")
+            lines.append(f"- {row['line']} · {row['start_station']} – {row['end_station']} ({row[metric]:g} {unit})")
         if metric == "restriction_days" and not data["speed_coverage"]:
-            lines.append("所選日期沒有任何限速來源紀錄。")
+            lines.append("No speed restriction source records are available for the selected dates.")
         lines.append("")
     titles = {e["id"]: e["title"] for e in data["events"]}
-    lines += ["## 熱點是怎麼形成的？", ""]
+    lines += ["## Segments with the Most Shutdown Hours", ""]
     for row in summary["rankings"]["hours"][:3]:
-        events = "、".join(f"{eid}（{titles[eid]}）" for eid in row["largest_event_ids"])
+        events = ", ".join(f"{eid} ({titles[eid]})" for eid in row["largest_event_ids"])
         slow_days = row["restriction_days"]
-        speed_note = f"，另有 {slow_days} 天通報限速" if slow_days is not None else ""
-        lines.append(f"- {row['start_station']} – {row['end_station']} 有 {row['short_events']} 件有時長紀錄且不超過 6 小時、"
-                     f"{row['long_events']} 件達 24 小時{speed_note}。主要事件為 {events}。")
+        speed_note = f" Speed restrictions were reported on {slow_days} days." if slow_days is not None else ""
+        lines.append(f"- {row['start_station']} – {row['end_station']} had {row['short_events']} events lasting "
+                     f"6 hours or less and {row['long_events']} lasting at least 24 hours.{speed_note} "
+                     f"The longest recorded events were {events}.")
     q = summary["quality"]
     pct = lambda n, d: f"{n/d:.1%}" if d else "—"
-    lines += ["", "## 復駛後有什麼可觀測的變化？", ""]
-    lines.append(f"{q['compared']}/{q['segment_shutdowns']} 件定位到區段的停駛可配對"
-                 f"（{pct(q['compared'], q['segment_shutdowns'])}）。表中的秒數為各事件與方向之「復駛後減復駛前」的中位數。")
+    lines += ["", "## Observed Changes After Reopening", ""]
+    lines.append(f"Of the {q['segment_shutdowns']} shutdowns mapped to a segment, {q['compared']} qualified for "
+                 f"before-and-after comparisons ({pct(q['compared'], q['segment_shutdowns'])}). The table shows "
+                 "median changes in seconds across events and directions, calculated as after reopening minus before shutdown.")
     if summary["reopening"]:
-        lines += ["", "| 區段 | 行車時間（秒） | 班距（秒） | 比較筆數 | 方向或事件間同時有增減 |",
+        lines += ["", "| Segment | Travel time (s) | Headway (s) | Comparisons | Both increases and decreases |",
                   "| --- | ---: | ---: | ---: | --- |"]
         for row in summary["reopening"]:
             v = data["segments"][row["segment"]][-1]
             names = f"{data['stations'][v['a']]['name']} – {data['stations'][v['b']]['name']}"
-            travel = f"{row['travel']:+g}" if row["travel"] is not None else "資料不足"
-            headway = f"{row['headway']:+g}" if row["headway"] is not None else "資料不足"
-            lines.append(f"| {names} | {travel} | {headway} | {row['comparisons']} | {'有' if row['mixed'] else '—'} |")
+            travel = f"{row['travel']:+g}" if row["travel"] is not None else "Insufficient data"
+            headway = f"{row['headway']:+g}" if row["headway"] is not None else "Insufficient data"
+            lines.append(f"| {names} | {travel} | {headway} | {row['comparisons']} | {'Yes' if row['mixed'] else '—'} |")
     total_days = (date.fromisoformat(data["to"]) - date.fromisoformat(data["from"])).days + 1
-    lines += ["", "數值反映觀測變化。施工因果效果需要獨立研究設計。", "", "## 資料品質與查核", "",
-              f"- 限速來源在 {total_days} 天中有 {len(data['speed_coverage'])} 天提供至少一筆紀錄。",
-              f"- {q['events']} 件事件中，{q['route_only']} 件僅能定位路線（{pct(q['route_only'], q['events'])}），"
-              f"{q['missing_end']} 件至少有一段缺少結束時間（{pct(q['missing_end'], q['events'])}），"
-              f"{q['estimated_end']} 件至少有一段使用估計或不確定的結束時間（{pct(q['estimated_end'], q['events'])}），"
-              f"{q['withdrawn']} 件至少有一段時長截算至公告撤回（{pct(q['withdrawn'], q['events'])}）。",
-              f"- Tracker 共 {q['tracker_total']} 條區間，{q['tracker_matched']} 條的區段與服務日期皆有對應，"
-              f"{q['tracker_partial']} 條部分相符。[逐筆對照](tracker-audit.csv)",
-              "- [原始公告與事件 ID](events.csv) · [區段統計](segments.csv) · [限速紀錄](restrictions.csv) · [行車配對與樣本](comparisons.csv)",
+    lines += ["", "The table describes observed changes. Estimating the causal effect of the work requires a separate study design.",
+              "", "## Data Quality and Validation", "",
+              f"- The speed restriction source provided at least one record on {len(data['speed_coverage']):,} "
+              f"of the {total_days:,} days in scope.",
+              f"- Of {q['events']} events, {q['route_only']} could only be mapped to a route ({pct(q['route_only'], q['events'])}). "
+              f"At least one interval had a missing end time in {q['missing_end']} events ({pct(q['missing_end'], q['events'])}), "
+              f"an estimated or uncertain end time in {q['estimated_end']} ({pct(q['estimated_end'], q['events'])}), "
+              f"or a duration cut short at alert withdrawal in {q['withdrawn']} ({pct(q['withdrawn'], q['events'])}).",
+              f"- Of {q['tracker_total']} TransitMatters Shutdown Tracker records, {q['tracker_matched']} matched "
+              f"on segments and service dates and {q['tracker_partial']} matched partially. [Tracker audit](tracker-audit.csv)",
+              "- [Source alerts and event IDs](events.csv) · [Segment statistics](segments.csv) · "
+              "[Speed restriction records](restrictions.csv) · [Reopening comparisons and sample sizes](comparisons.csv)",
               ""]
     path.write_text("\n".join(lines), encoding="utf-8")

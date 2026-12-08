@@ -39,7 +39,7 @@ To explore a documented shutdown, select **September 6–29, 2024**, the **Red L
 
 ## Results and Exports
 
-The bundled snapshot contains **810 shutdown and station closure events**, **121 station-to-station segments**, and **759 speed restriction reports**. Of the 725 shutdowns assigned to a segment, 200 (27.6%) met the reopening comparison criteria, yielding 3,103 comparisons. The [one-page results summary in Traditional Chinese](web/data/summary.md) includes segment rankings, reopening comparisons, and data quality checks.
+The bundled snapshot contains **810 shutdown and station closure events**, **121 station-to-station segments**, and **759 speed restriction reports**. Of the 725 shutdowns assigned to a segment, 200 (27.6%) met the reopening comparison criteria, yielding 3,103 comparisons. The [one-page results summary](web/data/summary.md) includes segment rankings, reopening comparisons, and data quality checks.
 
 | File | One row represents |
 | --- | --- |
