@@ -4,6 +4,8 @@ const rows = [
   ['results', 'Results', '結果摘要', '结果摘要', 'Resultados'],
   ['sources', 'Sources', '資料來源', '数据来源', 'Fuentes'],
   ['language', 'Language', '語言', '语言', 'Idioma'],
+  ['switchDark', 'Switch to dark mode', '切換為深色模式', '切换为深色模式', 'Cambiar al modo oscuro'],
+  ['switchLight', 'Switch to light mode', '切換為亮色模式', '切换为浅色模式', 'Cambiar al modo claro'],
   ['pageTitle', 'Subway shutdowns & slow zones', '波士頓地鐵停駛與限速', '波士顿地铁停运与限速', 'Cierres y límites de velocidad del metro'],
   ['pageDescription', 'Explore Boston’s historical subway disruptions by station, segment and line.', '按車站、站間區段與路線探索波士頓地鐵的歷史停駛紀錄。', '按车站、站间区段与线路探索波士顿地铁的历史停运记录。', 'Explora las interrupciones históricas de Boston por estación, tramo y línea.'],
   ['loading', 'Loading the historical dataset…', '正在載入歷史資料…', '正在加载历史数据…', 'Cargando los datos históricos…'],

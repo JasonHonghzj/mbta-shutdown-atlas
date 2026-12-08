@@ -1,6 +1,6 @@
 # Boston MBTA Subway Shutdowns and Speed Restrictions
 
-[繁體中文](README.zh-TW.md)
+[Live demo](https://mbta-shutdown-atlas.netlify.app/) · [繁體中文](README.zh-TW.md)
 
 ## Project Overview
 
@@ -18,17 +18,19 @@ Testing whether planned shutdowns cluster around exams or major events requires 
 
 ## Quick Start
 
-The project includes a ready-to-use snapshot in `web/data/`. To open the map, run this command with **Python 3.10 or newer** from the repository root.
+To open the map locally with the bundled snapshot in `web/data/`, run this command with **Python 3.10 or newer** from the repository root.
 
 ```powershell
 python -m http.server 8765 --bind 127.0.0.1 --directory web
 ```
 
-Keep the terminal open and visit the [local map](http://127.0.0.1:8765/). Press `Ctrl+C` in the terminal to stop the server. If port 8765 is in use, change it in both the command and the address. The map data and boundaries work offline. Street basemap tiles require an internet connection.
+Keep the terminal open and visit the [local map](http://127.0.0.1:8765/). Press `Ctrl+C` in the terminal to stop the server. If port 8765 is in use, change it in both the command and the address. The bundled data, transit routes, and boundaries work offline. The optional OpenStreetMap street basemap requires an internet connection.
 
-**To change the data dates**, set `--from` and `--to` when you [rebuild the data](#rebuild-the-data). Quick Start serves the snapshot included in your checkout. After the rebuilt `web/data/` files are published to GitHub, a fresh clone or an updated checkout shows the new date range.
+**To change the data dates**, set `--from` and `--to` when you [rebuild the data](#rebuild-the-data). Commit the rebuilt `web/data/` files and push them to `main` to publish the new snapshot to the live demo.
 
 To explore a documented shutdown, select **September 6–29, 2024**, the **Red Line**, and the **Braintree** branch. Inspect the segments from JFK/UMass to Braintree and open **Event evidence** to check the alerts. Use the mouse wheel over the map to zoom. Select **Corridor** to analyze the segments between two stations, or use **Compare** to add more segments. Corridor selections respect the selected branch on shared tracks and apply the active filters. The map supports English, Traditional Chinese, Simplified Chinese, and Spanish.
+
+Use the moon or sun button next to the language menu to switch between light and dark mode. The page follows your system appearance until you choose a theme, then remembers your choice in that browser. On wide screens the map uses most of the extra space created when the segment list is taller.
 
 ## Data Sources
 
@@ -68,6 +70,7 @@ The TransitMatters audit compares segment coverage and service dates, with times
 ├── README.md             # English project documentation
 ├── README.zh-TW.md       # Traditional Chinese project documentation
 ├── requirements.txt      # Python dependencies
+├── refresh_netlify.py    # Optional data refresh for manually deployed Netlify sites
 ├── mbta/
 │   ├── __main__.py       # Build CLI and output publishing
 │   ├── sources.py        # Source downloads and cache handling
@@ -83,6 +86,7 @@ The TransitMatters audit compares segment coverage and service dates, with times
 │   ├── model.js          # Filters, metrics, and date and overlap rules
 │   ├── view.js           # Charts, evidence, and results
 │   ├── locale.js         # Interface translations
+│   ├── theme.js          # System appearance and saved theme preference
 │   ├── styles.css        # Interface styles
 │   ├── vendor/           # Bundled Leaflet assets
 │   └── data/             # Generated map snapshot, CSVs, and one-page summary
@@ -114,6 +118,12 @@ The pipeline checks the LAMP alert ETag, the ArcGIS item's modification timestam
 - Add `--offline` to the rebuild command when the local cache contains the requested date range.
 - Export a separate date range using `.\.venv\Scripts\python.exe -m mbta --from 2024-01-01 --to 2024-12-31 --output results/2024`. The map continues to read `web/data/`.
 - Use `--skip-performance` to omit the train files and reopening comparisons. Choose a separate `--output` when a full snapshot already exists.
+
+## Deploy to Netlify
+
+The live demo publishes the static files and bundled data from `web/`. In the existing Netlify project, link this GitHub repository, set the production branch to `main` and the publish directory to `web`, and leave the base directory and build command blank. With automatic publishing enabled, pushes to `main` publish the committed site and snapshot. To update the data, run the Python pipeline locally and commit the new snapshot before pushing. [Netlify build settings](https://docs.netlify.com/build/configure-builds/overview/#build-settings)
+
+For a site that uses manual deploys, sign in with `netlify login`, then run `python refresh_netlify.py YOUR-SITE-NAME` in the Python environment above. The script reads the site's public dataset, rebuilds it in a temporary directory, and publishes it with the local web files when the dataset changes, including its date range or source coverage.
 
 ## Tests
 

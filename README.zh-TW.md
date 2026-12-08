@@ -1,6 +1,6 @@
 # 波士頓 MBTA 地鐵停駛與限速分析
 
-[English](README.md) · 繁體中文
+[線上互動地圖](https://mbta-shutdown-atlas.netlify.app/) · [English](README.md)
 
 ## 專案概覽
 
@@ -18,7 +18,7 @@
 
 ## 開始使用
 
-專案已附 `web/data/` 資料快照。以 **Python 3.10 或更新版本**啟動地圖即可使用。
+若要在本機使用 `web/data/` 隨附的資料快照，請用 **Python 3.10 或更新版本**啟動地圖。
 
 1. 在 Windows 檔案總管開啟專案資料夾，在空白處按右鍵選「在終端機開啟」。目前目錄應包含 `README.md`、`mbta/` 和 `web/`。
 2. 在 PowerShell 執行下列指令。
@@ -29,11 +29,13 @@
 
 3. 保持終端機開著，在瀏覽器開啟[互動地圖](http://127.0.0.1:8765/)。用完後按 `Ctrl+C` 關閉伺服器。
 
-**要修改資料日期時**，請在[重跑資料流程](#重跑資料流程)的指令指定 `--from` 和 `--to`。快速啟動會讀取手上的資料快照。把重建後的 `web/data/` 發佈到 GitHub 後，重新下載專案或執行 `git pull`，即可用快速啟動開啟新的日期範圍。
+**要修改資料日期時**，請在[重跑資料流程](#重跑資料流程)的指令指定 `--from` 和 `--to`。重建後將 `web/data/` 提交並推送到 `main`，就能更新線上地圖使用的資料快照。
 
 試著把日期設為 **2024 年 9 月 6–29 日**，選紅線 Braintree 支線，再查看 JFK/UMass 至 Braintree 的區段。點選地圖或排名後，可在「逐筆事件」核對公告。用「連續區段」選兩站，再切到「比較」加入其他區段。共線路段會依所選支線和頁面篩選計數。把游標放在地圖上即可用滾輪縮放。右上角可切換英文、繁體中文、簡體中文和西班牙文，切換時會保留篩選、選取及地圖位置。
 
-連接埠 8765 若已被使用，同時更改指令和網址中的連接埠。背景街道圖磚需要網路，其他地圖圖層與隨附資料可離線使用。
+點語言選單旁的月亮或太陽，可切換亮色和深色模式。首次開啟會跟隨系統外觀，手動切換後，瀏覽器會記住選擇。寬螢幕上，右側區段清單較高時，地圖會利用多數額外空間，減少下方留白。
+
+連接埠 8765 若已被使用，同時更改指令和網址中的連接埠。OpenStreetMap 街道底圖需要網路，路線、行政區邊界與隨附資料可離線使用。
 
 ## 資料來源
 
@@ -76,6 +78,7 @@
 ├── README.md             英文說明
 ├── README.zh-TW.md        繁體中文說明
 ├── requirements.txt      Python 套件需求
+├── refresh_netlify.py    手動部署站點用的選用資料更新腳本
 ├── mbta/                 Python 資料流程
 │   ├── __main__.py       命令列入口與建置流程
 │   ├── sources.py        來源下載與快取
@@ -91,6 +94,7 @@
 │   ├── model.js          指標、日期與重疊規則
 │   ├── view.js           圖表、逐筆事件與結果
 │   ├── locale.js         介面翻譯
+│   ├── theme.js          系統外觀與主題偏好
 │   ├── styles.css        介面樣式
 │   ├── vendor/           隨附的 Leaflet 檔案
 │   └── data/             隨附的地圖快照、CSV 與結果摘要
@@ -124,6 +128,12 @@ python -m venv .venv
 - 本機快取已涵蓋所選日期時，可在重建指令加上 `--offline`。
 - 另存一段日期的結果可用 `.\.venv\Scripts\python.exe -m mbta --from 2024-01-01 --to 2024-12-31 --output results/2024`。預設地圖讀取 `web/data/`。
 - 加上 `--skip-performance` 可略過列車日檔與復駛配對。已有完整快照時，請用 `--output` 指定另一個目錄。
+
+## 部署到 Netlify
+
+線上地圖會發布 `web/` 內的靜態網頁與資料快照。在原有的 Netlify 專案連結這個 GitHub 儲存庫，正式分支設為 `main`、發布目錄設為 `web`，Base directory 和 Build command 留空。啟用自動發布後，推送到 `main` 就會發布已提交的網頁與資料。更新資料時，先在本機執行 Python 資料流程，再提交並推送新的快照。[Netlify 部署欄位說明](https://docs.netlify.com/build/configure-builds/overview/#build-settings)
+
+若有採用手動部署的站點，先用 `netlify login` 登入，再於上述 Python 環境執行 `python refresh_netlify.py YOUR-SITE-NAME`。腳本會讀取站點的公開資料快照，並在暫存目錄重建。若資料內容、日期範圍或來源涵蓋情況有變化，就會將新快照連同本機網頁一起發布。
 
 ## 測試
 

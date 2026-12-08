@@ -312,7 +312,7 @@ function renderLegend(eventFilters, speedAvailable) {
   for (const [label, opacity, height] of [['zero', .45, 2], ['low', .72, 4], ['high', 1, 7]]) {
     const item = h('span');
     const bar = h('i', '', 'swatch');
-    bar.style.cssText = 'background:#27675e;opacity:' + opacity + ';height:' + height + 'px';
+    bar.style.cssText = 'background:var(--map-swatch);opacity:' + opacity + ';height:' + height + 'px';
     item.append(bar, t(label));
     swatches.append(item);
   }

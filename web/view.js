@@ -1,7 +1,9 @@
 import { coincides, comparisonApplies, dateInBoston, dayNumber, eventsOverlappingRestriction, isoDay, monthly, selectedView, stats } from './model.js';
 
 export const empty = { events: [], restrictions: [] };
-const categoryColors = { planned: '#32716c', unplanned: '#994629', unknown: '#788591' };
+const categoryColors = {
+  planned: 'var(--trend-planned)', unplanned: 'var(--trend-unplanned)', unknown: 'var(--trend-unknown)'
+};
 
 export function h(tag, text = '', className = '') {
   const element = document.createElement(tag);

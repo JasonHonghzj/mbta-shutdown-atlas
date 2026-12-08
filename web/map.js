@@ -1,4 +1,4 @@
-export const colors = { Red: '#c63d44', Orange: '#af580b', Blue: '#1c699c', Green: '#217552' };
+export const colors = { Red: 'var(--route-red)', Orange: 'var(--route-orange)', Blue: 'var(--route-blue)', Green: 'var(--route-green)' };
 export const lines = Object.keys(colors);
 const L = globalThis.L;
 
@@ -20,8 +20,9 @@ export function createMap(data, click, changeLanguage) {
   map.createPane('stops').style.zIndex = 440;
   map.attributionControl.setPrefix(false);
   map.attributionControl.addAttribution('MassGIS · Boston Planning Department');
-  const tiles = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png?key=cb1_5moi_1_58711311b3ade873fe7fe64f', {
-    subdomains: 'abcd', maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> · © <a href="https://carto.com/attributions">CARTO</a>'
+  const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxNativeZoom: 19, maxZoom: 19,
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
   });
   const towns = L.layerGroup(), neighborhoods = L.layerGroup();
   const track = L.layerGroup().addTo(map);
@@ -33,8 +34,8 @@ export function createMap(data, click, changeLanguage) {
     const layer = L.geoJSON(feature, {
       pane: 'boundaries', interactive: false,
       style: town
-        ? { color: '#9daea9', weight: 1, opacity: .7, fillColor: '#f5f6f0', fillOpacity: .37 }
-        : { color: '#526e65', weight: 1, opacity: .73, fillColor: '#e0ebde', fillOpacity: .18, dashArray: '4 4' }
+        ? { color: 'var(--map-town-edge)', weight: 1, opacity: .7, fillColor: 'var(--map-town-fill)', fillOpacity: .37 }
+        : { color: 'var(--map-neighborhood-edge)', weight: 1, opacity: .73, fillColor: 'var(--map-neighborhood-fill)', fillOpacity: .18, dashArray: '4 4' }
     }).addTo(town ? towns : neighborhoods);
     const center = layer.getBounds().getCenter();
     if (withinBoston.contains(center) && (town || feature.properties.name !== 'Harbor Islands')) {
@@ -43,6 +44,7 @@ export function createMap(data, click, changeLanguage) {
   }
   const bounds = L.latLngBounds(Object.values(data.stations).map(station => [station.point[1], station.point[0]]));
   map.fitBounds(bounds.pad(.025), { padding: [30, 28], animate: false });
+  new ResizeObserver(() => map.invalidateSize({ debounceMoveend: true })).observe(map.getContainer());
   const updateLayers = (control, layer) => {
     const checkbox = document.getElementById(control);
     const update = () => checkbox.checked ? layer.addTo(map) : layer.removeFrom(map);
@@ -89,8 +91,8 @@ export function drawMap(view, versions, ranks, stationHits, selected, layer, tex
     visibleStations.add(segment.a);
     visibleStations.add(segment.b);
     if (active) {
-      L.polyline(coordinates, { pane: 'routes', interactive: false, color: '#123a3c', weight: 12, opacity: .9 }).addTo(view.track);
-      L.polyline(coordinates, { pane: 'routes', interactive: false, color: '#fff', weight: 9, opacity: .95 }).addTo(view.track);
+      L.polyline(coordinates, { pane: 'routes', interactive: false, color: 'var(--map-selected-edge)', weight: 12, opacity: .9 }).addTo(view.track);
+      L.polyline(coordinates, { pane: 'routes', interactive: false, color: 'var(--map-selected-fill)', weight: 9, opacity: .95 }).addTo(view.track);
     }
     const line = L.polyline(coordinates, {
       pane: 'routes', color: colors[segment.line], weight: active ? 6 : [3, 4, 5.5, 7.5][rank],
@@ -109,8 +111,8 @@ export function drawMap(view, versions, ranks, stationHits, selected, layer, tex
     const count = (layer === 'restriction_days' ? hits?.restriction_count : hits?.shutdowns) || 0;
     const marker = L.circleMarker([station.point[1], station.point[0]], {
       pane: 'stops', radius: selected.has(id) ? 6 : count ? 4.5 : 2.1,
-      interactive: Boolean(count), fillColor: count ? '#faf6ff' : '#f6fbf8', fillOpacity: 1,
-      color: count ? '#593b83' : '#526b70', weight: count ? 2 : 1, opacity: .94
+      interactive: Boolean(count), fillColor: count ? 'var(--map-closure-fill)' : 'var(--map-station-fill)', fillOpacity: 1,
+      color: count ? 'var(--purple)' : 'var(--map-station-edge)', weight: count ? 2 : 1, opacity: .94
     }).addTo(view.stops);
     if (!count) {
       const label = document.createElement('span');
